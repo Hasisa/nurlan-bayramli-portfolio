@@ -123,6 +123,45 @@ const fieldNotes = [
   ]
 ];
 
+
+const projectResources = [
+  [
+    "UniMatch",
+    "Try the admissions-review demo",
+    "https://unimatch-mvp.onrender.com"
+  ],
+  [
+    "PortfolioLab AI",
+    "Explore the portfolio analysis tool",
+    "https://portfoliolab-navy.vercel.app"
+  ],
+  [
+    "PortfolioLab AI",
+    "View the source code",
+    "https://github.com/MYRADhub/portfoliolab-ai"
+  ],
+  [
+    "Financial-risk research",
+    "Explore the research code",
+    "https://github.com/MYRADhub/regime-detection"
+  ],
+  [
+    "Juhuri AI",
+    "Visit the language resource",
+    "https://juhuriai.online"
+  ],
+  [
+    "National Library archive",
+    "Browse the newspaper catalogue",
+    "https://web2.anl.az/qazet.php"
+  ]
+];
+function resourceLinks(project) {
+  return projectResources.filter(([name]) => name === project)
+    .map(([,label,url]) => `<p><a class="arrow-link" href="${url}">${label} ↗</a></p>`).join('');
+}
+fieldNotes.push(['purchase-schedules','When is it worth batching a purchase?','Independent financial education','Fees ↔ timing','Purchase schedule calculator','I built a bilingual calculator to explore a question facing small investors in Azerbaijan. Buying more often can mean paying more in fees. Waiting can mean buying at a different price. Using ABB fees and historical prices, I tested purchase schedules across different starting dates. When the preferred schedule changed, I redesigned the calculator so readers could compare the trade-offs themselves.','policy']);
+
 function projectNotebook() {
   const cards = fieldNotes.map(([id, title, category, mark, caption, story, motif]) => `
     <details id="${id}" class="notebook-card">
@@ -130,12 +169,19 @@ function projectNotebook() {
         <span class="notebook-art motif-${motif}" aria-hidden="true"><b>${mark}</b><small>${caption}</small></span>
         <span class="notebook-label"><small>${category}</small><strong>${title}</strong><span class="note-action">Read project</span></span>
       </summary>
-      <div class="notebook-story"><p>${story}</p>${id === 'juhuri' ? '<a href="https://juhuriai.online">Visit Juhuri AI ↗</a>' : ''}</div>
+      <div class="notebook-story"><p>${story}</p>${resourceLinks(id === 'juhuri' ? 'Juhuri AI' : id === 'library' ? 'National Library archive' : '')}</div>
     </details>`).join('');
   return `<section class="section" id="notebook"><h2>Project notebook</h2><div class="notebook-grid">${cards}</div></section>`;
 }
 
 pages['projects.html'].body = '<p><a class="arrow-link" href="#notebook">Explore the illustrated project notebook ↓</a></p>' + pages['projects.html'].body.replace('</div><section id="harvest-detail"', '</div>' + projectNotebook() + '<section id="harvest-detail"');
+
+
+pages['projects.html'].body = pages['projects.html'].body.replace('<div class="project-index">', `<details class="project-resources"><summary>Project websites, demos and source code</summary><ul>${projectResources.map(([name,label,url]) => `<li><a href="${url}"><strong>${name}</strong> · ${label} ↗</a></li>`).join('')}</ul></details><div class="project-index">`);
+pages['projects.html'].body = pages['projects.html'].body.replace('<div class="callout">The guiding principle', resourceLinks('UniMatch') + '<div class="callout">The guiding principle');
+pages['unimatch.html'].body = resourceLinks('UniMatch') + pages['unimatch.html'].body;
+pages['leadership.html'].body += '<section class="section prose"><div class="eyebrow">Inside a History Club meeting</div><h2>Diplomacy or an army?</h2><p>Imagine leading Azerbaijan in 1918. With independence newly declared and limited resources, should the republic first build an army or seek international recognition? I gave club members the dilemma and divided them into delegations. One asked who would supply an army without foreign recognition. Another asked what recognition could protect without an army. Members began questioning each other, and we started rotating who researched, moderated and prepared the next debate.</p></section>';
+pages['experience.html'].body += '<section class="section prose"><h2>Other work experience</h2><p>Alongside my work at the Baku Stock Exchange, I completed internships at ABB and McDonald’s.</p><a class="arrow-link" href="projects.html#purchase-schedules">Explore my independent project on ABB purchase fees ↗</a></section>';
 
 const filename=location.pathname.split('/').pop()||'index.html';const page=pages[filename];const main=document.querySelector('#app');
 if(!page){main.innerHTML=home();}else{document.title=`${page.sub} — Nurlan Bayramli`;document.querySelector('meta[name="description"]').content=page.lead;document.querySelector('meta[property="og:title"]').content=`${page.sub} — Nurlan Bayramli`;document.querySelector('meta[property="og:description"]').content=page.lead;main.innerHTML=`<section class="page-hero"><div class="wrap"><div class="eyebrow">${page.sub}</div><h1>${page.title}</h1><p class="lead">${page.lead}</p></div></section><section class="wrap page-content page-${filename.replace('.html','')}">${imageWall(photoWalls[filename])}${page.body}</section>`;}
@@ -147,7 +193,7 @@ const button=document.querySelector('.menu-button'),menu=document.querySelector(
 const observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');observer.unobserve(e.target)}}),{threshold:.12});document.querySelectorAll('.reveal').forEach(el=>observer.observe(el));
 const notebookStyle = document.createElement('style');
 notebookStyle.textContent = `
-.notebook-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:1.25rem;align-items:start}
+.project-resources{margin:1.5rem 0;padding:1rem;border:1px solid currentColor;border-radius:8px}.project-resources summary{cursor:pointer;font-weight:600}.project-resources li{margin:.6rem 0}.notebook-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:1.25rem;align-items:start}
 .notebook-card{border:1px solid #b4b2a5;border-radius:8px;overflow:hidden;background:#fffdf6;color:#202a27;scroll-margin-top:6rem}
 .notebook-card summary{cursor:pointer;list-style:none}.notebook-card summary::-webkit-details-marker{display:none}
 .notebook-card summary:focus-visible{outline:3px solid #306a74;outline-offset:-4px}
