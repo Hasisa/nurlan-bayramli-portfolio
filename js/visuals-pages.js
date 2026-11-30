@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   const V = window.__vz; if (!V) return;
-  const { $, $$, h, seen, stats, card, setRange, afterBanner, prose, modules, reduce, clamp } = V;
+  const { $, $$, h, seen, stats, card, setRange, afterBanner, prose, modules, reduce, clamp, file } = V;
   const M = modules;
 
   /* ---------- small helpers ---------- */
@@ -39,6 +39,56 @@
     seen(node, () => { line.style.width = '100%'; line.style.height = '100%'; }, .3);
     return node;
   }
+
+
+  /* ======================================================================
+     IMAGERY FIXES (photos that belong to other projects) and LIVE LINKS
+     ====================================================================== */
+  const ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg>';
+  function fixImagery() {
+    // Harvest: these two files show a school-council campaign, not the project.
+    $$('a[href*="harvest.html"] img').forEach(i => { i.src = 'assets/images/harvest-cover.svg'; i.alt = 'Illustration of a scale comparing an advertised price with what a farmer keeps'; });
+    // Research thumbnail used a slide from a different project.
+    $$('a[href*="regime.html"] img').forEach(i => { i.src = 'assets/images/regime-cover.svg'; i.alt = 'Chart illustration: risk forecasts and the hindsight premium'; });
+    if (file === 'harvest.html') {
+      $$('.image-first-wall').forEach(e => e.remove());
+      const img = $('.case-banner img');
+      if (img) { img.src = 'assets/images/harvest-cover.svg'; img.alt = 'Illustration of a scale comparing an advertised price with what a farmer keeps'; const fc = $('.case-banner figcaption'); if (fc) fc.textContent = 'Illustration: the advertised price versus what remains'; }
+    }
+  }
+  function linkBar(items) {
+    return h(`<div class="vz-links vz-rv">${items.map((it, i) => `<a href="${it[1]}" target="_blank" rel="noopener" class="${i === 0 ? 'primary' : ''}">${it[0]}${ARROW}</a>`).join('')}</div>`);
+  }
+  function videoCard() {
+    const node = card({
+      eyebrow: 'On television', title: 'PortfolioLab AI: the TV presentation',
+      body: `<div class="vz-video"><button type="button" class="frame" aria-label="Play the PortfolioLab AI television presentation"><img src="https://i.ytimg.com/vi/Vgywex-TbBs/hqdefault.jpg" alt="" loading="lazy"><span class="play"></span></button></div>
+        <div class="vz-links" style="margin:1rem 0 0"><a href="https://youtu.be/Vgywex-TbBs?si=k0npIQ1Tm7GsR5uB" target="_blank" rel="noopener">Watch on YouTube${ARROW}</a></div>`
+    });
+    $('.frame', node).addEventListener('click', () => {
+      const w = $('.vz-video', node);
+      w.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/Vgywex-TbBs?autoplay=1&rel=0" title="PortfolioLab AI television presentation" allow="accelerometer; autoplay; clipboard-write; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>';
+    });
+    return node;
+  }
+  const LIVE = {
+    'unimatch.html': [['Open the UniMatch demo', 'https://unimatch-mvp.onrender.com']],
+    'portfolio-lab.html': [['Open PortfolioLab AI', 'https://portfoliolab-navy.vercel.app'], ['Watch the TV presentation', 'https://youtu.be/Vgywex-TbBs?si=k0npIQ1Tm7GsR5uB'], ['Source code', 'https://github.com/MYRADhub/portfoliolab-ai']]
+  };
+  const LIVE_NOTES = {
+    aramizda: [['Open Aramızda', 'https://aramizda-ten.vercel.app/']],
+    juhuri: [['Open Juhuri AI', 'https://juhuriai.online']]
+  };
+  const PHOTOS = {
+    library: [['assets/images/national-library-visit.jpg', 'Two students and a library representative holding books about the Azerbaijan National Library', 'At the Azerbaijan National Library, with copies of the library’s book.']],
+    juhuri: [
+      ['assets/images/juhuri-2.jpg', 'Five students standing in a row in front of an event banner', 'From the Juhuri AI project.'],
+      ['assets/images/juhuri-1.jpg', 'A student standing in front of an event banner', 'From the Juhuri AI project.'],
+      ['assets/images/juhuri-4.jpg', 'Five students standing in a row in front of an event banner, portrait view', 'From the Juhuri AI project.'],
+      ['assets/images/juhuri-3.jpg', 'Five students standing in a row in front of an event banner, full-length portrait view', 'From the Juhuri AI project.']
+    ],
+    sat: [['assets/images/sat-teaching-1.jpg', 'Two students talking beside a wall sign reading “Think Big”', 'From the SAT grammar project.'], ['assets/images/sat-teaching-2.jpg', 'Students gathered in a school hall, several raising their hands, with a presentation on a screen', 'From the SAT grammar project.']]
+  };
 
   /* ======================================================================
      FROM HARVEST TO PROFIT
@@ -222,6 +272,7 @@
      UNIMATCH
      ====================================================================== */
   M['unimatch.html'] = function () {
+    afterBanner(linkBar(LIVE['unimatch.html']));
     const wrap = h('<div class="vz-after"></div>');
     wrap.append(unimatchFlow());
     afterColumns(wrap);
@@ -473,12 +524,17 @@
      ====================================================================== */
   M['projects.html'] = function () {
     projectFilter($('#notebook'));
-    // National Library project: add the visit photo to the project page
-    if (new URLSearchParams(location.search).get('project') === 'library') {
+    const key = new URLSearchParams(location.search).get('project'); if (!key) return;
+    const intro = $('.studio-intro');
+    if (intro && LIVE_NOTES[key]) {
+      const hrefs = LIVE_NOTES[key].map(x => x[1].replace(/\/$/, ''));
+      const dup = $$('a', $('.studio-intro')).some(a => hrefs.includes(a.href.replace(/\/$/, '')));
+      const bar = linkBar(LIVE_NOTES[key]); if (!dup) intro.after(bar);
+    }
+    if (PHOTOS[key]) {
       const viewer = $('.studio-viewer'); if (!viewer) return;
       const fig = h(`<section class="vz vz-rv vz-photo"><div class="vz-eyebrow">From the project</div>
-        <figure><img src="assets/images/national-library-visit.jpg" alt="Two students and a library representative holding books about the Azerbaijan National Library" loading="lazy">
-        <figcaption>At the Azerbaijan National Library, with copies of the library’s book.</figcaption></figure></section>`);
+        <div class="${PHOTOS[key].length > 1 ? 'row' : ''}">${PHOTOS[key].map(p => `<figure><img src="${p[0]}" alt="${p[1]}" loading="lazy"><figcaption>${p[2]}</figcaption></figure>`).join('')}</div></section>`);
       viewer.after(fig);
     }
   };
@@ -508,33 +564,65 @@
      PROJECT LINKS (contact.html) · icons on the link cards
      ====================================================================== */
   M['contact.html'] = function () {
-    const map = [[/unimatch/i, 'check', '#5f86e0'], [/analysis tool/i, 'net', '#4f9a82'], [/source code/i, 'code', '#7b8aa6'], [/financial-risk|research code/i, 'chart', '#8a74d6'], [/juhuri/i, 'wave', '#e0745f'], [/library|newspaper/i, 'news', '#d9a441']];
-    $$('.folio-resources a').forEach(a => {
+    const box = $('.folio-resources'); if (!box) return;
+    const tpl = $('a', box);
+    const add = (label, text, url) => { if (!tpl || $$('a', box).some(a => a.href.replace(/\/$/, '') === url.replace(/\/$/, ''))) return; const c = tpl.cloneNode(true); const ico = $('.vz-ico', c); if (ico) ico.remove(); c.href = url; c.target = '_blank'; c.rel = 'noopener'; $('small', c).textContent = label; $('strong', c).textContent = text + ' ↗'; box.append(c); };
+    add('Aramızda', 'Open the relationship-support platform', 'https://aramizda-ten.vercel.app/');
+    add('PortfolioLab AI', 'Watch the TV presentation', 'https://youtu.be/Vgywex-TbBs?si=k0npIQ1Tm7GsR5uB');
+    const map = [[/unimatch/i, 'check', '#5f86e0'], [/analysis tool/i, 'net', '#4f9a82'], [/source code/i, 'code', '#7b8aa6'], [/financial-risk|research code/i, 'chart', '#8a74d6'], [/juhuri/i, 'wave', '#e0745f'], [/library|newspaper/i, 'news', '#d9a441'], [/aram/i, 'user', '#8a74d6'], [/tv presentation/i, 'wave', '#e0745f']];
+    $$('a', box).forEach(a => {
+      if ($('.vz-ico', a)) return;
       const hit = map.find(m => m[0].test(a.textContent)); if (!hit) return;
       a.prepend(h(`<span class="vz-ico" style="color:${hit[2]}">${ICON[hit[1]]}</span>`));
     });
   };
 
   /* ======================================================================
-     RESEARCH overview page: reuse the study visuals next to each section
+     RESEARCH pages: real results from the paper, no unrelated photos
      ====================================================================== */
-  M['research.html'] = function () {
-    const hs = $$('.page-content h2');
-    const byText = re => hs.find(x => re.test(x.textContent));
-    const put = (re, node, where = 'before') => { const t = byText(re); if (t) t[where](node); return !!t; };
-    // later sections first so earlier insertions never shift the anchors
-    const ev = byText(/early evidence/i);
-    if (ev) { const co = ev.parentNode.querySelector('.callout'); const n = V.evidenceBars(); co ? co.before(n) : ev.after(n); }
-    put(/early evidence/i, V.exposureMap());
-    put(/different stocks/i, V.findingBars());
-    put(/what the reported results/i, V.modelCards());
-    put(/three ways/i, V.regimeSim());
-    const first = $('.page-content .case-banner, .page-content .folio-contents');
-    const st = stats([
-      { to: 15, suf: '%', label: 'lower reported error · 95% VaR' }, { text: '20–27%', label: 'lower reported error · 99% VaR', cls: 's-violet' },
-      { to: 503, label: 'S&P 500 companies analysed', cls: 's-green' }, { to: 2000, label: 'random portfolios simulated', cls: 's-amber' }
+  function cleanResearchPhotos() {
+    $$('.image-first-wall').forEach(e => e.remove());
+    $$('.case-banner').forEach(e => e.remove());
+    $$('.page-content .gallery > div').forEach(d => { if ($('img', d)) d.remove(); });
+  }
+  function researchStats() {
+    return stats([
+      { text: '14.6–15.3%', sm: 1, label: 'lower quantile loss at 95% VaR' },
+      { text: '20.5–27.1%', sm: 1, label: 'lower quantile loss at 99% VaR', cls: 's-violet' },
+      { to: 5283, label: 'forecast days · S&P 500', cls: 's-green' },
+      { text: '21 yrs', label: '2005–2025 · four equity indices', cls: 's-amber' },
+      { to: 25, label: 'automated tests in the codebase', cls: 's-warm' }
     ]);
-    const pc = $('.page-content'); const nav = $('.folio-contents', pc); if (nav) nav.after(st); else pc.prepend(st);
+  }
+  M['regime.html'] = function () {
+    const R = V.research; cleanResearchPhotos();
+    const nav = $('.page-content .folio-contents');
+    const top = h('<div class="vz-after"></div>'); top.append(R.hindsightHero(), researchStats());
+    if (nav) nav.after(top); else $('.page-content').prepend(top);
+    const hs = $$('.page-content h2');
+    if (hs[1]) hs[1].before(V.regimeSim());
+    if (hs[2]) hs[2].before(R.modelCards());
+    const stack = h('<div class="vz-after"></div>');
+    stack.append(R.calibration(), R.basel(), R.mechanism(), R.crisisCalm(), R.robustness());
+    const gal = $('.gallery', prose());
+    if (gal) gal.before(stack); else prose().appendChild(stack);
+  };
+  M['research.html'] = function () {
+    const R = V.research; cleanResearchPhotos();
+    const nav = $('.page-content .folio-contents');
+    const top = h('<div class="vz-after"></div>'); top.append(R.hindsightHero(), researchStats());
+    if (nav) nav.after(top); else $('.page-content').prepend(top);
+    const hs = $$('.page-content h2'), by = re => hs.find(x => re.test(x.textContent));
+    const stack = h('<div class="vz-after"></div>'); stack.append(R.calibration(), R.mechanism(), R.robustness());
+    const diff = by(/different stocks/i);
+    const gal = $('.gallery', prose());
+    if (gal) gal.before(stack); else if (diff) diff.closest('section, .prose, div').before(stack);
+    const mr = by(/what the reported results/i); if (mr) mr.before(R.modelCards());
+    const tw = by(/three ways/i); if (tw) tw.before(V.regimeSim());
+    // PortfolioLab section keeps its own visuals (added by the portfolio module's helpers)
+    const ev = by(/early evidence/i);
+    if (ev) { const co = ev.parentNode.querySelector('.callout'); const n = V.evidenceBars(); co ? co.before(n) : ev.after(n); }
+    if (diff) diff.before(V.exposureMap());
   };
 
   /* ---------- run ---------- */
@@ -544,6 +632,13 @@
     const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .1 });
     els.forEach(e => io.observe(e));
   }
+  const plOrig = M['portfolio-lab.html'];
+  M['portfolio-lab.html'] = function () {
+    if (plOrig) plOrig();
+    afterBanner(linkBar(LIVE['portfolio-lab.html']));
+    const pair = $('.vz-pair'); if (pair) pair.after(videoCard());
+  };
+  fixImagery();
   window.__vzRun();
   reveal();
   setTimeout(() => $$('.vz-rv').forEach(e => e.classList.add('in')), 6000); // safety net

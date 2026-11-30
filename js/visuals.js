@@ -34,7 +34,7 @@
   }
   function stats(items) {
     const el = h(`<div class="vz-stats vz-rv">${items.map(s => `
-      <div class="vz-stat ${s.cls || ''}"><b ${s.to !== undefined ? `data-to="${s.to}" data-dec="${s.dec || 0}" data-pre="${s.pre || ''}" data-suf="${s.suf || ''}"` : ''}>${s.text || '0'}</b><span>${s.label}</span></div>`).join('')}</div>`);
+      <div class="vz-stat ${s.cls || ''}"><b class="${s.sm ? 'sm' : ''}" ${s.to !== undefined ? `data-to="${s.to}" data-dec="${s.dec || 0}" data-pre="${s.pre || ''}" data-suf="${s.suf || ''}"` : ''}>${s.text || '0'}</b><span>${s.label}</span></div>`).join('')}</div>`);
     seen(el, () => { el.classList.add('in'); $$('b[data-to]', el).forEach(countUp); });
     return el;
   }
